@@ -93,8 +93,15 @@ export async function crearExpedienteAction(form: FormExpediente) {
   const año = new Date().getFullYear();
   let exp;
   for (let intento = 0; intento < 5; intento++) {
-    const total = await prisma.expediente.count();
-    const numeroInterno = `EXP-${año}-${String(total + 1 + intento).padStart(4, "0")}`;
+    // Máximo del año, no count(): borrar expedientes dejaba el count por debajo del folio más alto.
+    const prefijo = `EXP-${año}-`;
+    const ultimo = await prisma.expediente.findFirst({
+      where: { numeroInterno: { startsWith: prefijo } },
+      orderBy: { numeroInterno: "desc" },
+      select: { numeroInterno: true },
+    });
+    const ultimoSec = parseInt(ultimo?.numeroInterno?.slice(prefijo.length) ?? "0", 10) || 0;
+    const numeroInterno = `${prefijo}${String(ultimoSec + 1 + intento).padStart(4, "0")}`;
     try {
       exp = await prisma.expediente.create({ data: { ...dataBase, numeroInterno } });
       break;
