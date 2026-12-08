@@ -97,3 +97,10 @@ export function diligenciaEditablePorAbogado(
   if (diaSemanaDe(hoy) > 4) return false;
   return lunesDeSemana(fechaISODe(fechaDiligencia)) === lunesDeSemana(hoy);
 }
+
+// Año al que se refiere un botón de mes: la última vez que ocurrió ese mes. En
+// enero 2027, "Diciembre" es 2026. El sistema arrancó en 2026, nunca antes.
+export function anioDeMes(mes: number, hoy: string = hoyDespacho()): number {
+  const [anio, mesHoy] = hoy.split("-").map(Number);
+  return Math.max(2026, mes > mesHoy ? anio - 1 : anio);
+}

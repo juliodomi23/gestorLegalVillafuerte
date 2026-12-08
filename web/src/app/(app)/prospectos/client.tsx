@@ -1,5 +1,6 @@
 "use client";
 
+import { anioDeMes } from "@/lib/fecha";
 import { useState, useTransition, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Phone, Trash2, MapPin, ArrowUpRight, Download, ChevronRight, ChevronDown, Lock } from "lucide-react";
@@ -598,7 +599,7 @@ export default function ProspectosClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `prospectos-${mesLabel.toLowerCase()}-2026.csv`;
+    a.download = `prospectos-${mesLabel.toLowerCase()}-${anioDeMes(filtroMes)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -608,7 +609,7 @@ export default function ProspectosClient({
       <PageTitle
         eyebrow="Clientes"
         title="Prospectos"
-        subtitle={`${prospectos.length} en ${mesLabel} 2026`}
+        subtitle={`${prospectos.length} en ${mesLabel} ${anioDeMes(filtroMes)}`}
       />
 
       <RankingProspectos resumen={resumen} />

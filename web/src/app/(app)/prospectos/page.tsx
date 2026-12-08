@@ -1,3 +1,4 @@
+import { anioDeMes } from "@/lib/fecha";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -7,7 +8,6 @@ import {
   resumenLlamadasPorAbogado,
   mapProspectosRows,
   mesActualMX,
-  ANIO_PROSPECTOS,
 } from "@/lib/services/prospectos";
 import { alcanceDe } from "@/lib/alcance";
 import ProspectosClient from "./client";
@@ -37,7 +37,7 @@ export default async function ProspectosPage({
         estado: searchParams.estado || undefined,
         abogadoId: filtroAbogadoId,
         mes,
-        anio: ANIO_PROSPECTOS,
+        anio: anioDeMes(mes),
       },
       alcance,
     ),

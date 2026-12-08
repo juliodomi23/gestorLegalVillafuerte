@@ -1,3 +1,4 @@
+import { anioDeMes } from "@/lib/fecha";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { alcanceDe } from "@/lib/alcance";
@@ -6,7 +7,6 @@ import {
   resumenLlamadasPorAbogado,
   mapProspectosRows,
   mesActualMX,
-  ANIO_PROSPECTOS,
 } from "@/lib/services/prospectos";
 
 // Polling en vivo de Prospectos. El refresco de Next (router.refresh(), que usa una
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
         estado: searchParams.get("estado") || undefined,
         abogadoId: searchParams.get("abogado") || undefined,
         mes,
-        anio: ANIO_PROSPECTOS,
+        anio: anioDeMes(mes),
       },
       alcance,
     ),

@@ -12,7 +12,7 @@
     "test:chat": "node --experimental-strip-types --test tests/chat-unit.test.mjs tests/chat-bot-unit.test.mjs tests/chat-importador-unit.test.mjs tests/chat-presentacion-unit.test.mjs tests/chat-fechas-unit.test.mjs",
     "test:chat:integration": "node tests/run-chat-integration.mjs",
     "test:chat:ui": "node tests/chat-ui.mjs",
-    "test:reportes": "node --experimental-strip-types --test tests/reportes-permiso-unit.test.mjs",
+    "test:reportes": "node --experimental-strip-types --test tests/reportes-permiso-unit.test.mjs tests/mensajes-reporte-unit.test.mjs",
     "test:reportes:integration": "node tests/run-reportes-integration.mjs"
   },
   "dependencies": {

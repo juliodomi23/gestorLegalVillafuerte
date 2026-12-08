@@ -6,8 +6,6 @@ import { citaFueAtendida, crearDetectorLlegada, type AsesoriaDelDia } from "@/li
 import { moverPorEvento, sincronizarConChat } from "@/lib/chat/embudo";
 import { claveDeSeguimiento } from "@/lib/chat/embudo-reglas";
 
-export const ANIO_PROSPECTOS = 2026;
-
 export function mesActualMX(): number {
   return parseInt(
     new Date().toLocaleString("en-US", { month: "numeric", timeZone: "America/Mexico_City" })
@@ -446,7 +444,7 @@ export async function listarProspectos(filtros?: {
   anio?: number;
   abogadoId?: string;
 }) {
-  const anio = filtros?.anio ?? 2026;
+  const anio = filtros?.anio ?? new Date().getFullYear();
   const mes = filtros?.mes;
   const fechaFiltro =
     mes !== undefined

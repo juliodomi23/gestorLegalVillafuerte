@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PageTitle, Card } from "@/components/ui";
 import type { ResumenAbogado } from "@/lib/services/prospectos";
 import type { ResumenCitasMes } from "@/lib/services/citas-reporte";
+import type { ResumenMensajes, DiaMensajes } from "@/lib/services/mensajes-reporte";
 import { tasaAsistencia, type ConteoCitas } from "@/lib/citas-reporte-regla";
 
 const PERIODOS = [
@@ -50,38 +51,86 @@ function pct(c: ConteoCitas) {
   return t === null ? "—" : `${t}%`;
 }
 
+const labelDia = (fechaISO: string) =>
+  new Date(`${fechaISO}T00:00:00.000Z`).toLocaleDateString("es-MX", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+
+function TarjetaDia({
+  etiqueta,
+  fechaISO,
+  mensajes,
+  chats,
+}: {
+  etiqueta: string;
+  fechaISO: string;
+  mensajes: number;
+  chats: number;
+}) {
+  return (
+    <Card className="p-4">
+      <p className="eyebrow text-muted">{etiqueta}</p>
+      <p className="text-muted text-[12px]">{labelDia(fechaISO)}</p>
+      <div className="flex gap-4 mt-2">
+        <div className="flex-1">
+          <p className="eyebrow text-muted">Mensajes</p>
+          <p className="num text-[30px] font-semibold leading-none">{mensajes}</p>
+        </div>
+        <div className="flex-1">
+          <p className="eyebrow text-muted">Chats</p>
+          <p className="num text-[30px] font-semibold leading-none">{chats}</p>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export default function ReportesClient({
   resumen,
   citas,
+  mensajes,
   hoyLabel,
   filtroMes,
   esMesActual,
 }: {
   resumen: ResumenAbogado[];
   citas: ResumenCitasMes;
+  mensajes: ResumenMensajes;
   hoyLabel: string;
   filtroMes: number;
   esMesActual: boolean;
 }) {
   const router = useRouter();
   const [periodo, setPeriodo] = useState<Periodo>("hoy");
+  const [periodoMensajes, setPeriodoMensajes] = useState<Periodo>("hoy");
 
-  // Hoy/Semana solo tienen sentido para el mes en curso; un mes viejo (ej. agosto,
-  // para ver llamadas que se hicieron ahí aunque el prospecto sea de otro mes) solo
-  // tiene "Mes seleccionado".
+  // Hoy/Semana solo tienen sentido para el mes en curso; un mes viejo (ej. agosto)
+  // solo tiene "Mes seleccionado". Se aplica igual a llamadas y a mensajes.
   useEffect(() => {
-    if (!esMesActual) setPeriodo("mes");
+    if (!esMesActual) {
+      setPeriodo("mes");
+      setPeriodoMensajes("mes");
+    }
   }, [esMesActual]);
 
   const campos = CAMPOS[periodo];
   const mesLabel = MESES.find((m) => m.num === filtroMes)?.label ?? "—";
+
+  const filasMensajes: DiaMensajes[] =
+    periodoMensajes === "hoy"
+      ? [mensajes.hoy]
+      : periodoMensajes === "semana"
+        ? mensajes.semana
+        : mensajes.mes;
 
   return (
     <>
       <PageTitle
         eyebrow="Administración"
         title="Reportes"
-        subtitle={`Citas y llamadas — hoy es ${hoyLabel}`}
+        subtitle={`Citas, llamadas y mensajes — hoy es ${hoyLabel}`}
       />
 
       <div className="flex flex-wrap items-center gap-1.5 mb-4">
@@ -203,6 +252,68 @@ export default function ReportesClient({
             )}
           </tbody>
         </table>
+      </Card>
+
+      <h2 className="eyebrow text-muted mb-2 mt-8">Mensajes de clientes por día</h2>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <TarjetaDia etiqueta="Hoy" fechaISO={mensajes.hoy.fecha} mensajes={mensajes.hoy.mensajes} chats={mensajes.hoy.chats} />
+        <TarjetaDia etiqueta="Ayer" fechaISO={mensajes.ayer.fecha} mensajes={mensajes.ayer.mensajes} chats={mensajes.ayer.chats} />
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-4">
+        {PERIODOS.map((p) => {
+          const deshabilitado = p.value !== "mes" && !esMesActual;
+          return (
+            <button
+              key={p.value}
+              onClick={() => !deshabilitado && setPeriodoMensajes(p.value)}
+              disabled={deshabilitado}
+              title={deshabilitado ? `Solo disponible para ${mesLabel} si es el mes en curso` : undefined}
+              className={`px-3 py-1.5 rounded-full text-[12px] font-bold transition-colors border ${
+                periodoMensajes === p.value
+                  ? "bg-navy text-white border-navy"
+                  : deshabilitado
+                    ? "border-line text-muted/40 cursor-not-allowed"
+                    : "border-line text-muted hover:bg-paper"
+              }`}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <Card className="overflow-x-auto">
+        <table className="w-full min-w-[480px] text-[13.5px]">
+          <thead>
+            <tr className="border-b border-line text-left bg-paper/50">
+              <th className="eyebrow text-muted px-4 py-3">Día</th>
+              <th className="eyebrow text-muted px-2 py-3 text-right">Mensajes</th>
+              <th className="eyebrow text-muted px-2 py-3 text-right">Chats</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line/70">
+            {filasMensajes.map((f) => (
+              <tr key={f.fecha}>
+                <td className="px-4 py-2.5 font-bold text-ink">{labelDia(f.fecha)}</td>
+                <td className="px-2 py-2.5 num text-right">{f.mensajes}</td>
+                <td className="px-2 py-2.5 num text-right">{f.chats}</td>
+              </tr>
+            ))}
+            {filasMensajes.length === 0 && (
+              <tr>
+                <td colSpan={3} className="px-4 py-10 text-center text-muted">
+                  Sin mensajes en este periodo.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <p className="text-[11.5px] text-muted px-4 py-3 border-t border-line/70">
+          Se cuenta por la fecha de cada mensaje entrante del cliente, en zona
+          horaria del despacho (México), no por el último mensaje de la
+          conversación. Los días sin mensajes aparecen en 0.
+        </p>
       </Card>
     </>
   );
