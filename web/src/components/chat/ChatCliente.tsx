@@ -5,7 +5,7 @@ import { AlertCircle, ChevronLeft, Info, Lock, MessageCircle, Search, Send } fro
 import { estadoVentana } from "@/lib/meta/ventana";
 import { pollingPermitido } from "@/lib/chat/polling";
 import { useAltoDisponible } from "@/lib/chat/use-alto";
-import { fechaConversacion } from "@/lib/chat/fechas";
+import { fechaConversacion, type RangoFecha } from "@/lib/chat/fechas";
 import type { Alcance } from "@/lib/chat/alcance";
 import { PanelConversacion } from "./PanelConversacion";
 import { EnviarPlantilla } from "./EnviarPlantilla";
@@ -58,6 +58,14 @@ const ESTADOS = [
   { valor: "pospuesta", texto: "Pospuestas" },
 ];
 
+const FECHAS: { valor: RangoFecha; texto: string }[] = [
+  { valor: "todas", texto: "Cualquier fecha" },
+  { valor: "hoy", texto: "Hoy" },
+  { valor: "ayer", texto: "Ayer" },
+  { valor: "semana_pasada", texto: "Semana pasada" },
+  { valor: "mes_pasado", texto: "Mes pasado" },
+];
+
 export function ChatCliente({
   usuarioId,
   alcance,
@@ -80,6 +88,7 @@ export function ChatCliente({
   const [pestana, setPestana] = useState<Pestana>(alcance === "propias" ? "por_atender" : "todas");
   const [filtroCanal, setFiltroCanal] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [filtroFecha, setFiltroFecha] = useState<RangoFecha>("todas");
   const [filtroEtiqueta, setFiltroEtiqueta] = useState("");
   const [texto, setTexto] = useState("");
   const [esNota, setEsNota] = useState(false);
@@ -115,6 +124,7 @@ export function ChatCliente({
     const solicitud = ++solicitudLista.current;
     const params = new URLSearchParams();
     if (terminoServidor) params.set("q", terminoServidor);
+    if (filtroFecha !== "todas") params.set("fecha", filtroFecha);
     if (conversacionInicial) params.set("c", String(conversacionInicial));
     let data;
     try {
@@ -137,7 +147,7 @@ export function ChatCliente({
       abiertaDesdeEmbudo.current = true;
       setVista("chat");
     }
-  }, [conversacionInicial, terminoServidor]);
+  }, [conversacionInicial, filtroFecha, terminoServidor]);
 
   const cargarMensajes = useCallback(async (id: string) => {
     const solicitud = ++solicitudMensajes.current;
@@ -307,6 +317,9 @@ export function ChatCliente({
               )}
               <select aria-label="Filtrar por estado" value={filtroEstado} onChange={(event) => setFiltroEstado(event.target.value)} className={campoFiltro}>
                 {ESTADOS.map((estado) => <option key={estado.valor} value={estado.valor}>{estado.texto}</option>)}
+              </select>
+              <select aria-label="Filtrar por fecha" value={filtroFecha} onChange={(event) => setFiltroFecha(event.target.value as RangoFecha)} className={campoFiltro}>
+                {FECHAS.map((fecha) => <option key={fecha.valor} value={fecha.valor}>{fecha.texto}</option>)}
               </select>
               <select aria-label="Filtrar por etiqueta" value={filtroEtiqueta} onChange={(event) => setFiltroEtiqueta(event.target.value)} className={campoFiltro}>
                 <option value="">Todas las etiquetas</option>

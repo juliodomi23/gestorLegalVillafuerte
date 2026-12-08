@@ -6,6 +6,7 @@ import { filtroConversaciones } from "@/lib/chat/acceso";
 import { ESTADOS_ABIERTOS, ETIQUETAS_ATENCION, puedeReasignar, requiereAtencion } from "@/lib/chat/alcance";
 import { listarConversaciones } from "@/lib/chat/servicio";
 import { etiquetasVista } from "@/lib/chat/vista";
+import { esRangoFecha, rangoFechaChat } from "@/lib/chat/fechas";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,10 @@ export async function GET(req: NextRequest) {
   const q = (params.get("q") || "").trim().slice(0, 60);
   const digitos = q.replace(/\D/g, "");
   const numero = Number(params.get("c")) || 0;
+  const fecha = params.get("fecha") || "todas";
+  if (!esRangoFecha(fecha)) {
+    return NextResponse.json({ error: "Rango de fecha inválido" }, { status: 400 });
+  }
 
   const porBusqueda: Prisma.ConversacionWhereInput = q
     ? {
@@ -36,11 +41,18 @@ export async function GET(req: NextRequest) {
     estado: { in: [...ESTADOS_ABIERTOS] },
     OR: [{ estado: "pendiente" }, { etiquetas: { some: { etiqueta: { nombre: { in: [...ETIQUETAS_ATENCION] } } } } }],
   };
+  // Cualquier mensaje (entrante o saliente) dentro del rango, sin contar notas privadas.
+  // Se filtra en la base: con el límite de la lista, hacerlo en memoria perdería chats.
+  const rango = rangoFechaChat(fecha);
+  const porFecha: Prisma.ConversacionWhereInput = rango
+    ? { mensajes: { some: { privado: false, timestamp: { gte: rango.desde, lt: rango.hasta } } } }
+    : {};
+  // `c` (abrir por enlace) sigue sin someterse a los filtros, igual que la búsqueda.
   const [recientes, atencion, pedida, total] = await Promise.all([
-    listarConversaciones({ AND: [visibles, porBusqueda] }, LIMITE_LISTA),
-    q ? Promise.resolve([]) : listarConversaciones({ AND: [visibles, pidenAtencion] }, 300),
+    listarConversaciones({ AND: [visibles, porBusqueda, porFecha] }, LIMITE_LISTA),
+    q ? Promise.resolve([]) : listarConversaciones({ AND: [visibles, pidenAtencion, porFecha] }, 300),
     numero ? listarConversaciones({ AND: [visibles, { numeroCompat: BigInt(numero) }] }, 1) : Promise.resolve([]),
-    prisma.conversacion.count({ where: visibles }),
+    prisma.conversacion.count({ where: { AND: [visibles, porFecha] } }),
   ]);
   const unicas = new Map<string, (typeof recientes)[number]>();
   for (const item of [...pedida, ...recientes, ...atencion]) unicas.set(item.id, item);
