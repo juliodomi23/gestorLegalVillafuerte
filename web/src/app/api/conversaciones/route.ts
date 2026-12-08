@@ -41,11 +41,11 @@ export async function GET(req: NextRequest) {
     estado: { in: [...ESTADOS_ABIERTOS] },
     OR: [{ estado: "pendiente" }, { etiquetas: { some: { etiqueta: { nombre: { in: [...ETIQUETAS_ATENCION] } } } } }],
   };
-  // Cualquier mensaje (entrante o saliente) dentro del rango, sin contar notas privadas.
+  // Por el último mensaje: quien escribió ayer y también hoy sale solo en "Hoy".
   // Se filtra en la base: con el límite de la lista, hacerlo en memoria perdería chats.
   const rango = rangoFechaChat(fecha);
   const porFecha: Prisma.ConversacionWhereInput = rango
-    ? { mensajes: { some: { privado: false, timestamp: { gte: rango.desde, lt: rango.hasta } } } }
+    ? { ultimoMensajeAt: { gte: rango.desde, lt: rango.hasta } }
     : {};
   // `c` (abrir por enlace) sigue sin someterse a los filtros, igual que la búsqueda.
   const [recientes, atencion, pedida, total] = await Promise.all([
